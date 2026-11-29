@@ -11,6 +11,42 @@ RSpec.describe Checken::Extensions::ActionController, type: :controller do
     allow(Checken).to receive(:current_schema).and_return(schema)
   end
 
+  describe "an API-only controller" do
+    controller(ActionController::API) do
+      include Checken::Extensions::ActionController
+      restrict 'change_password', only: [:index]
+
+      def index
+        head :no_content
+      end
+
+      def current_user
+        nil
+      end
+    end
+
+    before do
+      schema.root_group.add_permission(:change_password)
+    end
+
+    context "when the user does not have the required permission" do
+      let(:current_user) { FakeUser.new(['create_account']) }
+
+      it "restricts access to the restricted action" do
+        expect { get :index }.to raise_error(Checken::PermissionDeniedError)
+      end
+    end
+
+    context "when the user does have the required permission" do
+      let(:current_user) { FakeUser.new(['change_password']) }
+
+      it "allows access to the restricted action" do
+        expect { get :index }.not_to raise_error
+        expect(response).to have_http_status(:no_content)
+      end
+    end
+  end
+
   describe ".restrict" do
     context "with strict checks" do
       controller(ActionController::Base) do

@@ -4,7 +4,8 @@ module Checken
 
       def self.included(base)
         base.extend ClassMethods
-        base.helper_method :granted_checken_permissions
+        # ActionController::API has no view helpers, so there is nothing to expose there
+        base.helper_method :granted_checken_permissions if base.respond_to?(:helper_method)
         base.class_eval do
           private :checken_user_proxy
           private :restrict
