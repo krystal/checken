@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.9](https://github.com/krystal/checken/compare/v0.0.8...v0.0.9) (2026-11-29)
+
+
+### Bug Fixes
+
+* support API-only controllers ([#33](https://github.com/krystal/checken/issues/33)) ([a4851ed](https://github.com/krystal/checken/commit/a4851ed43ef06775cf38e5c8089ac40376de5c94))
+
 ## [0.0.8](https://github.com/krystal/checken/compare/v0.0.7...v0.0.8) (2025-04-02)
 
 
