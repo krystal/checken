@@ -37,21 +37,33 @@ jobs:
     name: Release Please
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    # Used through GITHUB_TOKEN when the GitHub App variables are not set.
-    permissions:
-      contents: write # release branch, tags and GitHub releases
-      issues: write # release PR labels
-      pull-requests: write # release PR
+    # The GitHub App credentials live in the release environment. The job only
+    # reads them, so it records no deployment, but the environment's protection
+    # rules still apply.
+    environment:
+      name: release
+      deployment: false
     outputs:
       release_created: ${{ steps.release-please.outputs.release_created }}
       tag_name: ${{ steps.release-please.outputs.tag_name }} # e.g. v1.0.0
       version: ${{ steps.release-please.outputs.version }} # e.g. 1.0.0
       sha: ${{ steps.release-please.outputs.sha }}
     steps:
+      # Without these, the action would fall back to this job's GITHUB_TOKEN,
+      # which has no permissions.
+      - name: Check GitHub App credentials
+        env:
+          CLIENT_ID: ${{ vars.RELEASE_PLEASE_GITHUB_CLIENT_ID }}
+          PRIVATE_KEY: ${{ secrets.RELEASE_PLEASE_GITHUB_APP_PRIVATE_KEY }}
+        run: |
+          if [ -z "$CLIENT_ID" ] || [ -z "$PRIVATE_KEY" ]; then
+            echo "::error::Set RELEASE_PLEASE_GITHUB_CLIENT_ID and RELEASE_PLEASE_GITHUB_APP_PRIVATE_KEY in the release environment."
+            exit 1
+          fi
       - uses: krystal/release-please-manifest-action@40085023b8f3a14a9f33cbc3c5d994b5083500eb # v4.0.0
         id: release-please
         with:
-          app-id: ${{ vars.RELEASE_PLEASE_GITHUB_APP_ID }}
+          client-id: ${{ vars.RELEASE_PLEASE_GITHUB_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_GITHUB_APP_PRIVATE_KEY }}
 
   release:
