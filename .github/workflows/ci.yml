@@ -37,10 +37,16 @@ jobs:
     name: Release Please
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/master'
+    # Used through GITHUB_TOKEN when the GitHub App variables are not set.
+    permissions:
+      contents: write # release branch, tags and GitHub releases
+      issues: write # release PR labels
+      pull-requests: write # release PR
     outputs:
       release_created: ${{ steps.release-please.outputs.release_created }}
       tag_name: ${{ steps.release-please.outputs.tag_name }} # e.g. v1.0.0
       version: ${{ steps.release-please.outputs.version }} # e.g. 1.0.0
+      sha: ${{ steps.release-please.outputs.sha }}
     steps:
       - uses: krystal/release-please-manifest-action@40085023b8f3a14a9f33cbc3c5d994b5083500eb # v4.0.0
         id: release-please
@@ -63,10 +69,14 @@ jobs:
       # this Gemfile's lockfile.
       BUNDLE_GEMFILE: release/Gemfile
       BUNDLE_FROZEN: "true"
+      RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
       GEM_FILE: checken-${{ needs.release-please.outputs.version }}.gem
     steps:
+      # Build the tagged commit, which differs from this run's commit when
+      # release-please releases a PR merged after the push that started the run.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       # RubyGems 3.6+ (Ruby 3.4+) is needed for gem push --attestation.
@@ -79,7 +89,13 @@ jobs:
         run: bundle install
 
       - name: Build gem
-        run: gem build checken.gemspec --output "$GEM_FILE"
+        run: |
+          gem build checken.gemspec --output "$GEM_FILE"
+          built_version="$(ruby -rrubygems/package -e 'print Gem::Package.new(ARGV[0]).spec.version' "$GEM_FILE")"
+          if [ "$built_version" != "$RELEASE_VERSION" ]; then
+            echo "::error::Built checken $built_version, but release-please released $RELEASE_VERSION."
+            exit 1
+          fi
 
       # Fails the release rather than pushing without an attestation.
       - name: Sign gem
