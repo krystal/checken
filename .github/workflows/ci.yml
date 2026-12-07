@@ -4,10 +4,10 @@ on: push
 permissions: {}
 
 concurrency:
-  # Superseded branch runs are cancelled. Each master commit gets its own group
+  # Superseded branch runs are cancelled. Each main commit gets its own group
   # so a queued release run is never replaced by a newer push.
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
@@ -36,7 +36,7 @@ jobs:
   release-please:
     name: Release Please
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/main'
     # Used through GITHUB_TOKEN when the GitHub App variables are not set.
     permissions:
       contents: write # release branch, tags and GitHub releases

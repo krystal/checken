@@ -12,5 +12,5 @@ Gem::Specification.new do |s|
   s.licenses      = ['MIT']
   s.metadata["allowed_push_host"] = "https://rubygems.org"
   s.metadata["rubygems_mfa_required"] = "false" # Trusted publishing is exempt from MFA; enable once it has published a release
-  s.metadata["changelog_uri"] = "https://github.com/krystal/checken/blob/master/CHANGELOG.md"
+  s.metadata["changelog_uri"] = "https://github.com/krystal/checken/blob/main/CHANGELOG.md"
 end
