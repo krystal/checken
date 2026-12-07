@@ -1,0 +1,7 @@
+# frozen_string_literal: true
+
+# Release-job tooling only. Never part of the published gem.
+source "https://rubygems.org", cooldown: 3
+
+# Matches rubygems/release-gem's pinned signer, which RubyGems.org verifies.
+gem "sigstore-cli", "0.2.3"
