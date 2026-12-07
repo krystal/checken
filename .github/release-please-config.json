@@ -1,5 +1,6 @@
 {
   "bootstrap-sha": "ce35a8af8cbf8bad801950b949d9ac4aba6c6939",
+  "always-update": true,
   "packages": {
     ".": {
       "release-type": "ruby",
