@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.10](https://github.com/krystal/checken/compare/v0.0.9...v0.0.10) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** publish gems via trusted publishing with attestations ([#35](https://github.com/krystal/checken/issues/35)) ([4c79530](https://github.com/krystal/checken/commit/4c79530439256e1af855a7043e4f627c20823d96))
+
 ## [0.0.9](https://github.com/krystal/checken/compare/v0.0.8...v0.0.9) (2026-11-29)
 
 
