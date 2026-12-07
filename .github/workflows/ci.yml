@@ -1,8 +1,20 @@
 name: CI
 on: push
+
+permissions: {}
+
+concurrency:
+  # Superseded branch runs are cancelled. Each master commit gets its own group
+  # so a queued release run is never replaced by a newer push.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
 jobs:
   test:
+    name: Test (Ruby ${{ matrix.ruby_version }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -10,8 +22,10 @@ jobs:
           - 3.3
           - 3.4
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
-      - uses: ruby/setup-ruby@f8d7259c7a66155a7c4a157a1a10ca601f186594 # v1.271.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
         with:
           ruby-version: ${{ matrix.ruby_version }}
       - name: Install dependencies
@@ -28,7 +42,7 @@ jobs:
       tag_name: ${{ steps.release-please.outputs.tag_name }} # e.g. v1.0.0
       version: ${{ steps.release-please.outputs.version }} # e.g. 1.0.0
     steps:
-      - uses: krystal/release-please-manifest-action@9e83450383c02fad51005c8248d04353da5be3ee # v3.0.0
+      - uses: krystal/release-please-manifest-action@40085023b8f3a14a9f33cbc3c5d994b5083500eb # v4.0.0
         id: release-please
         with:
           app-id: ${{ vars.RELEASE_PLEASE_GITHUB_APP_ID }}
@@ -39,26 +53,40 @@ jobs:
     runs-on: ubuntu-latest
     needs: [release-please, test]
     if: ${{ needs.release-please.outputs.release_created }}
+    # RubyGems.org's trusted publisher names this workflow file and environment.
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # trusted publishing and Sigstore signing
+    env:
+      # Sigstore signing tools only; setup-ruby also takes Bundler's version from
+      # this Gemfile's lockfile.
+      BUNDLE_GEMFILE: release/Gemfile
+      BUNDLE_FROZEN: "true"
+      GEM_FILE: checken-${{ needs.release-please.outputs.version }}.gem
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@f8d7259c7a66155a7c4a157a1a10ca601f186594 # v1.271.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ruby-version: 3.3
+          persist-credentials: false
 
-      - name: Build Gem
-        run: gem build *.gemspec
+      # RubyGems 3.6+ (Ruby 3.4+) is needed for gem push --attestation.
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: 3.4
 
-      - name: Setup credentials
-        run: |
-          mkdir -p $HOME/.gem
-          touch $HOME/.gem/credentials
-          chmod 0600 $HOME/.gem/credentials
-          printf -- "---\n:rubygems_api_key: ${RUBYGEMS_API_KEY}\n" > $HOME/.gem/credentials
-        env:
-          RUBYGEMS_API_KEY: ${{secrets.KRYSTAL_RUBYGEMS_API_KEY}}
+      - name: Install signing tools
+        run: bundle install
+
+      - name: Build gem
+        run: gem build checken.gemspec --output "$GEM_FILE"
+
+      # Fails the release rather than pushing without an attestation.
+      - name: Sign gem
+        run: bundle exec sigstore-cli sign "$GEM_FILE" --bundle "$GEM_FILE.sigstore.json"
+
+      - name: Configure RubyGems credentials
+        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
 
       - name: Publish to RubyGems
-        run: |
-          gem push *.gem
+        run: gem push "$GEM_FILE" --attestation "$GEM_FILE.sigstore.json"

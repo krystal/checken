@@ -10,6 +10,7 @@ Gem::Specification.new do |s|
   s.authors       = ["Adam Cooke"]
   s.email         = ["adam@krystal.io"]
   s.licenses      = ['MIT']
+  s.metadata["allowed_push_host"] = "https://rubygems.org"
   s.metadata["rubygems_mfa_required"] = "false" # Enabling MFA means we cannot auto publish via the CI
   s.metadata["changelog_uri"] = "https://github.com/krystal/checken/blob/master/CHANGELOG.md"
 end
